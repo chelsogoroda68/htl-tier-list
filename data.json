@@ -2,7 +2,7 @@
   "settings": {
     "siteName": "HTL",
     "logoEmoji": "🧡",
-    "subtitle": "HTL-рейтинг «наших» игроков",
+    "subtitle": "HTL-рейтинг",
     "footer": "Официальный tier list сайт наших игроков.",
     "overallNote": "ℹ️ Overall — суммарный рейтинг по очкам за тиры во всех режимах. Режимы без оценки (Unranked) не учитываются.",
     "accent": "#f59e0b",
@@ -552,7 +552,7 @@
       "city": "Tambov",
       "region": "EU",
       "tags": [
-        "Руководство сайта",
+        "Учредитель",
         "Тестер: POT",
         "Тестер: SWORD"
       ],
@@ -699,7 +699,7 @@
     },
     {
       "id": "0q807yo1",
-      "name": "Продвиженцы",
+      "name": "Сетка продвиженцев",
       "icon": "🏆",
       "auto": false,
       "autoCount": 3,
