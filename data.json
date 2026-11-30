@@ -528,7 +528,7 @@
         "pot": "LT3",
         "smp": "HT3",
         "axe": "LT2",
-        "mace": "LT2",
+        "mace": "HT1",
         "cart": "HT3",
         "spear": "LT1"
       },
@@ -707,8 +707,8 @@
       "autoCount": 3,
       "players": [
         "p1",
-        "p3",
-        "p2"
+        "p2",
+        "p3"
       ]
     },
     {
