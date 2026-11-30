@@ -1728,4 +1728,62 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 boot();
 </script>
 </body>
+  <script>
+/* ======== ЗАМОК РЕДАКТОРА HTL ======== */
+(function () {
+  var SECRET = 'HTL-BOSS-7429';            /* ← ПРИДУМАЙ СВОЙ КЛЮЧ, этот замени */
+  var FLAG = 'htl_owner_unlocked';
+
+  var h = location.hash || '';
+  if (h.indexOf('#edit=') === 0) {
+    if (h.slice(6) === SECRET) localStorage.setItem(FLAG, '1');
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  if (h === '#lock') {
+    localStorage.removeItem(FLAG);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  /* Ты владелец — выходим, всё работает как раньше */
+  if (localStorage.getItem(FLAG) === '1') return;
+
+  /* Посетитель — прячем всё редакторское */
+  var WORDS = ['редактор','добавить игрока','новый игрок','режимы','звания',
+               'экспорт','импорт','сброс','изменить','удалить',
+               'режим редактирования','сеток','сохранить','да, сделать','доб.'];
+
+  function hit(el) {
+    var t = (el.textContent || '').replace(/\s+/g,' ').trim().toLowerCase();
+    if (!t || t.length > 42) return false;
+    for (var i = 0; i < WORDS.length; i++)
+      if (t.indexOf(WORDS[i]) !== -1) return true;
+    return false;
+  }
+  function lockEl(el) {
+    el.style.setProperty('display','none','important');
+    el.dataset.locked = '1';
+  }
+  function sweep() {
+    var els = document.querySelectorAll(
+      'button, a, [role="button"], .btn, footer span, footer div, nav span, nav div');
+    for (var i = 0; i < els.length; i++)
+      if (!els[i].dataset.locked && hit(els[i])) lockEl(els[i]);
+  }
+
+  /* блокируем клики даже если что-то пролезло */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('button, a, [role="button"]');
+    if (el && hit(el)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', sweep);
+  else sweep();
+
+  /* сайт перерисовывает кнопки динамически — следим и прячем снова */
+  var t;
+  new MutationObserver(function () { clearTimeout(t); t = setTimeout(sweep, 50); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
 </html>
