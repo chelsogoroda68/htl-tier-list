@@ -340,7 +340,25 @@ input[type="range"]{accent-color:var(--accent);width:100%}
 
 <script>
 'use strict';
-const EDIT_MODE=new URLSearchParams(location.search).has('edit');
+const EDIT_FLAG='htl_owner_unlocked';
+/* Свой секретный ключ — поменяй на любую свою фразу/набор символов.
+   Ссылка для входа в редактор: index.html?key=ТВОЙ_КЛЮЧ
+   Выйти из режима редактора на этом устройстве: index.html#logout */
+const EDIT_SECRET='Artyom-HTL-9f3k27';
+(function(){
+  const qp=new URLSearchParams(location.search);
+  if(qp.has('key')){
+    if(qp.get('key')===EDIT_SECRET)localStorage.setItem(EDIT_FLAG,'1');
+    qp.delete('key');
+    const rest=qp.toString();
+    history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash);
+  }
+  if(location.hash==='#logout'){
+    localStorage.removeItem(EDIT_FLAG);
+    history.replaceState(null,'',location.pathname+location.search);
+  }
+})();
+const EDIT_MODE=localStorage.getItem(EDIT_FLAG)==='1';
 document.body.dataset.mode=EDIT_MODE?'edit':'view';
 const KEY='htl_state_v4',DRAFT_KEY='htl_draft_v1',SOUND_KEY='htl_sound';
 const TIERS=['HT1','LT1','HT2','LT2','HT3','LT3','HT4','LT4','HT5','LT5'];
@@ -421,6 +439,20 @@ const KIT_AUDIO_FILES={
   click:  ['sounds/click.ogg','sounds/click.mp3']
 };
 const AUDIO_CACHE={};
+function preloadSound(key){
+  const list=KIT_AUDIO_FILES[key];if(!list||AUDIO_CACHE[key]!==undefined)return;
+  let idx=0;
+  const tryNext=()=>{
+    if(idx>=list.length){AUDIO_CACHE[key]=false;return;}
+    const a=new Audio(list[idx++]);
+    a.preload='auto';
+    a.addEventListener('canplaythrough',()=>{if(AUDIO_CACHE[key]===undefined)AUDIO_CACHE[key]=a;},{once:true});
+    a.addEventListener('error',tryNext,{once:true});
+    a.load();
+  };
+  tryNext();
+}
+function preloadAllSounds(){Object.keys(KIT_AUDIO_FILES).forEach(preloadSound);}
 
 function tryPlayFile(key,vol=0.5){
   const list=KIT_AUDIO_FILES[key];
@@ -473,19 +505,21 @@ function playClick(pitch=1,vol=0.06){
   if(!AC||AC.state!=='running')return;
   try{
     const t=AC.currentTime;
+    /* мягкий «мышиный» клик: короткий щелчок-шум + едва слышный тон, без резкого свиста */
+    playNoise(t,0.018,'bandpass',2600*pitch,3.5,vol*0.85,1500*pitch,AC.destination);
     const o=AC.createOscillator(),g=AC.createGain();
     o.type='sine';
-    o.frequency.setValueAtTime(520*pitch,t);
-    o.frequency.exponentialRampToValueAtTime(140*pitch,t+0.032);
+    o.frequency.setValueAtTime(820*pitch,t);
+    o.frequency.exponentialRampToValueAtTime(480*pitch,t+0.045);
     g.gain.setValueAtTime(0.0001,t);
-    g.gain.linearRampToValueAtTime(vol,t+0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+0.036);
+    g.gain.linearRampToValueAtTime(vol*0.7,t+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.05);
     o.connect(g);g.connect(AC.destination);
-    o.start(t);o.stop(t+0.04);
+    o.start(t);o.stop(t+0.06);
   }catch(e){}
 }
 
-function playNoise(t,dur,type,freq,q,vol,endFreq){
+function playNoise(t,dur,type,freq,q,vol,endFreq,dest){
   if(!NOISE_BUF)return;
   const src=AC.createBufferSource();
   src.buffer=NOISE_BUF;
@@ -498,17 +532,18 @@ function playNoise(t,dur,type,freq,q,vol,endFreq){
   g.gain.setValueAtTime(0.0001,t);
   g.gain.linearRampToValueAtTime(vol,t+0.008);
   g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  src.connect(flt);flt.connect(g);g.connect(AC.destination);
+  src.connect(flt);flt.connect(g);g.connect(dest||AC.destination);
   src.start(t);src.stop(t+dur+0.02);
 }
 
 /* Вызывается исключительно при нажатии */
-function playKitSound(kitId){
+function playKitSound(kitId,vol=1){
   if(!SOUND_ON)return;
-  if(tryPlayFile(kitId,0.5))return;
+  if(tryPlayFile(kitId,0.5*vol))return;
   ensureAC();
   if(!AC||AC.state!=='running')return;
   const t=AC.currentTime;
+  const master=AC.createGain();master.gain.value=vol;master.connect(AC.destination);
 
   try{
     switch(kitId){
@@ -522,25 +557,25 @@ function playKitSound(kitId){
           g.gain.setValueAtTime(0.0001,st);
           g.gain.linearRampToValueAtTime(0.045,st+0.006);
           g.gain.exponentialRampToValueAtTime(0.0001,st+0.22);
-          o.connect(g);g.connect(AC.destination);
+          o.connect(g);g.connect(master);
           o.start(st);o.stop(st+0.24);
         });
         break;
       }
       case 'sword':{
-        playNoise(t,0.13,'bandpass',1400,2.5,0.09,3600);
+        playNoise(t,0.13,'bandpass',1400,2.5,0.09,3600,master);
         const o=AC.createOscillator(),g=AC.createGain();
         o.type='triangle';
         o.frequency.setValueAtTime(620,t);
         o.frequency.exponentialRampToValueAtTime(190,t+0.1);
         g.gain.setValueAtTime(0.03,t);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
-        o.connect(g);g.connect(AC.destination);
+        o.connect(g);g.connect(master);
         o.start(t);o.stop(t+0.12);
         break;
       }
       case 'uhc':{
-        playNoise(t,0.06,'bandpass',950,1.8,0.07,500);
+        playNoise(t,0.06,'bandpass',950,1.8,0.07,500,master);
         [1046.5,1318.5].forEach((f,i)=>{
           const o=AC.createOscillator(),g=AC.createGain();
           o.type='sine';
@@ -548,13 +583,13 @@ function playKitSound(kitId){
           o.frequency.setValueAtTime(f,st);
           g.gain.setValueAtTime(0.045,st);
           g.gain.exponentialRampToValueAtTime(0.0001,st+0.16);
-          o.connect(g);g.connect(AC.destination);
+          o.connect(g);g.connect(master);
           o.start(st);o.stop(st+0.17);
         });
         break;
       }
       case 'pot':{
-        playNoise(t,0.14,'highpass',2600,1.5,0.06,1200);
+        playNoise(t,0.14,'highpass',2600,1.5,0.06,1200,master);
         [1568,2093,1865].forEach((f,i)=>{
           const o=AC.createOscillator(),g=AC.createGain();
           o.type='sine';
@@ -562,7 +597,7 @@ function playKitSound(kitId){
           o.frequency.setValueAtTime(f,st);
           g.gain.setValueAtTime(0.035,st);
           g.gain.exponentialRampToValueAtTime(0.0001,st+0.09);
-          o.connect(g);g.connect(AC.destination);
+          o.connect(g);g.connect(master);
           o.start(st);o.stop(st+0.1);
         });
         break;
@@ -575,55 +610,55 @@ function playKitSound(kitId){
         o.frequency.exponentialRampToValueAtTime(420,t+0.2);
         g.gain.setValueAtTime(0.05,t);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.21);
-        o.connect(g);g.connect(AC.destination);
+        o.connect(g);g.connect(master);
         o.start(t);o.stop(t+0.22);
         break;
       }
       case 'axe':{
-        playNoise(t,0.11,'lowpass',900,1.2,0.09,220);
+        playNoise(t,0.11,'lowpass',900,1.2,0.09,220,master);
         const o=AC.createOscillator(),g=AC.createGain();
         o.type='triangle';
         o.frequency.setValueAtTime(240,t);
         o.frequency.exponentialRampToValueAtTime(75,t+0.12);
         g.gain.setValueAtTime(0.075,t);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.13);
-        o.connect(g);g.connect(AC.destination);
+        o.connect(g);g.connect(master);
         o.start(t);o.stop(t+0.14);
         break;
       }
       case 'mace':{
-        playNoise(t,0.18,'lowpass',600,1.5,0.1,120);
+        playNoise(t,0.18,'lowpass',600,1.5,0.1,120,master);
         const o=AC.createOscillator(),g=AC.createGain();
         o.type='sine';
         o.frequency.setValueAtTime(165,t);
         o.frequency.exponentialRampToValueAtTime(42,t+0.22);
         g.gain.setValueAtTime(0.11,t);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
-        o.connect(g);g.connect(AC.destination);
+        o.connect(g);g.connect(master);
         o.start(t);o.stop(t+0.25);
         break;
       }
       case 'cart':{
-        playNoise(t,0.14,'bandpass',1800,5,0.075,1100);
+        playNoise(t,0.14,'bandpass',1800,5,0.075,1100,master);
         const o=AC.createOscillator(),g=AC.createGain();
         o.type='triangle';
         o.frequency.setValueAtTime(460,t);
         o.frequency.setValueAtTime(580,t+0.045);
         g.gain.setValueAtTime(0.035,t);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.11);
-        o.connect(g);g.connect(AC.destination);
+        o.connect(g);g.connect(master);
         o.start(t);o.stop(t+0.12);
         break;
       }
       case 'spear':{
-        playNoise(t,0.15,'bandpass',2200,3.5,0.08,4500);
+        playNoise(t,0.15,'bandpass',2200,3.5,0.08,4500,master);
         const o=AC.createOscillator(),g=AC.createGain();
         o.type='sine';
         o.frequency.setValueAtTime(880,t);
         o.frequency.exponentialRampToValueAtTime(340,t+0.13);
         g.gain.setValueAtTime(0.04,t);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
-        o.connect(g);g.connect(AC.destination);
+        o.connect(g);g.connect(master);
         o.start(t);o.stop(t+0.15);
         break;
       }
@@ -636,7 +671,7 @@ function playKitSound(kitId){
         o.frequency.setValueAtTime(f*1.25,t+0.045);
         g.gain.setValueAtTime(0.045,t);
         g.gain.exponentialRampToValueAtTime(0.0001,t+0.14);
-        o.connect(g);g.connect(AC.destination);
+        o.connect(g);g.connect(master);
         o.start(t);o.stop(t+0.15);
         break;
       }
@@ -665,6 +700,20 @@ function playLevelUp(){
 }
 
 document.addEventListener('pointerdown',()=>{ensureAC();});
+
+/* Звук при наведении на киты в шапке сайта (тише, чем при нажатии) */
+let _hoverEl=null,_hoverAt=0;
+document.addEventListener('mouseover',e=>{
+  const el=e.target.closest('.tab[data-sound]');
+  if(!el||el===_hoverEl)return;
+  _hoverEl=el;
+  const now=performance.now();if(now-_hoverAt<120)return;_hoverAt=now;
+  playKitSound(el.dataset.sound,0.4);
+});
+document.addEventListener('mouseout',e=>{
+  const el=e.target.closest('.tab[data-sound]');
+  if(el&&el===_hoverEl&&!el.contains(e.relatedTarget))_hoverEl=null;
+});
 function updateSoundBtn(){const b=$('#soundBtn');b.textContent=SOUND_ON?'🔊':'🔇';b.classList.toggle('active',SOUND_ON);}
 
 /* ================= SPLASH: 3D-СКИНЫ ================= */
@@ -925,6 +974,7 @@ function save(){try{localStorage.setItem(EDIT_MODE?DRAFT_KEY:KEY,JSON.stringify(
 /* ================= ЗАГРУЗКА + ПОЛЛИНГ ================= */
 let DATA_HASH='';
 async function boot(){
+  preloadAllSounds();
   let loaded=false;
   if(EDIT_MODE){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(d){S=normalize(d);loaded=true;toast('✏️ Продолжаем твой черновик');}}catch(e){}}
   if(!loaded){try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const txt=await r.text();DATA_HASH=txt.length+':'+txt.slice(0,300);S=normalize(JSON.parse(txt));loaded=true;}catch(e){}}
@@ -1217,7 +1267,7 @@ function renderCustomPage(p){
 
 /* ================= РЕДАКТОР ================= */
 function renderEditor(){
-  if(!EDIT_MODE)return '<div class="empty">Режим редактирования выключен. Открой сайт со ссылкой <code>?edit</code> в конце адреса.</div>';
+  if(!EDIT_MODE)return '<div class="empty">Режим редактирования выключен.</div>';
   const tabs=[['theme','🎨 Тема и вид'],['modes','⚔️ Режимы и сетки'],['pages','📄 Страницы'],['players','👥 Игроки'],['points','🧮 Очки и звания'],['data','💾 Импорт / экспорт']];
   const bar=`<div class="ed-tabs">${tabs.map(([k,l])=>`<button class="ed-tab ${UI.edTab===k?'active':''}" data-act="edTab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body='';
@@ -1501,7 +1551,15 @@ function applyHash(){
   UI.page=valid?raw:'top';
   renderTabs();renderContent();
 }
-addEventListener('hashchange',applyHash);
+addEventListener('hashchange',()=>{
+  if(location.hash==='#logout'){
+    localStorage.removeItem(EDIT_FLAG);
+    history.replaceState(null,'',location.pathname+location.search);
+    location.reload();
+    return;
+  }
+  applyHash();
+});
 
 function toggleDD(force){
   const d=$('#pagesDD'),open=force!==undefined?force:!d.classList.contains('open');
@@ -1515,7 +1573,7 @@ function renderAll(){
   $('#logoIco').textContent=S.settings.logoEmoji;
   $('#logoText').textContent=S.settings.siteName;
   document.title=`${S.settings.siteName} | Tier List`;
-  $('#footer').innerHTML=`${esc(S.settings.footer)}${EDIT_MODE?'':' · <a href="?edit">Режим редактирования</a>'}`;
+  $('#footer').innerHTML=esc(S.settings.footer);
   renderTabs();renderContent();
 }
 function renderContent(){
@@ -1728,62 +1786,4 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 boot();
 </script>
 </body>
-  <script>
-/* ======== ЗАМОК РЕДАКТОРА HTL ======== */
-(function () {
-  var SECRET = 'HTL-BOSS-7429';            /* ← ПРИДУМАЙ СВОЙ КЛЮЧ, этот замени */
-  var FLAG = 'htl_owner_unlocked';
-
-  var h = location.hash || '';
-  if (h.indexOf('#edit=') === 0) {
-    if (h.slice(6) === SECRET) localStorage.setItem(FLAG, '1');
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-  if (h === '#lock') {
-    localStorage.removeItem(FLAG);
-    history.replaceState(null, '', location.pathname + location.search);
-  }
-
-  /* Ты владелец — выходим, всё работает как раньше */
-  if (localStorage.getItem(FLAG) === '1') return;
-
-  /* Посетитель — прячем всё редакторское */
-  var WORDS = ['редактор','добавить игрока','новый игрок','режимы','звания',
-               'экспорт','импорт','сброс','изменить','удалить',
-               'режим редактирования','сеток','сохранить','да, сделать','доб.'];
-
-  function hit(el) {
-    var t = (el.textContent || '').replace(/\s+/g,' ').trim().toLowerCase();
-    if (!t || t.length > 42) return false;
-    for (var i = 0; i < WORDS.length; i++)
-      if (t.indexOf(WORDS[i]) !== -1) return true;
-    return false;
-  }
-  function lockEl(el) {
-    el.style.setProperty('display','none','important');
-    el.dataset.locked = '1';
-  }
-  function sweep() {
-    var els = document.querySelectorAll(
-      'button, a, [role="button"], .btn, footer span, footer div, nav span, nav div');
-    for (var i = 0; i < els.length; i++)
-      if (!els[i].dataset.locked && hit(els[i])) lockEl(els[i]);
-  }
-
-  /* блокируем клики даже если что-то пролезло */
-  document.addEventListener('click', function (e) {
-    var el = e.target.closest && e.target.closest('button, a, [role="button"]');
-    if (el && hit(el)) { e.preventDefault(); e.stopPropagation(); }
-  }, true);
-
-  if (document.readyState === 'loading')
-    document.addEventListener('DOMContentLoaded', sweep);
-  else sweep();
-
-  /* сайт перерисовывает кнопки динамически — следим и прячем снова */
-  var t;
-  new MutationObserver(function () { clearTimeout(t); t = setTimeout(sweep, 50); })
-    .observe(document.documentElement, { childList: true, subtree: true });
-})();
-</script>
 </html>
