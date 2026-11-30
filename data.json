@@ -617,7 +617,7 @@
     },
     {
       "id": "p7",
-      "nick": "rezelnt_",
+      "nick": "RezEint",
       "country": "RU",
       "city": "Dzerzhinsk",
       "region": "EU",
@@ -689,12 +689,9 @@
         "vanilla": "LT5",
         "sword": "LT5",
         "uhc": "LT5",
-        "pot": "LT5",
         "smp": "LT5",
         "axe": "LT5",
-        "mace": "LT5",
-        "cart": "LT5",
-        "spear": "LT5"
+        "cart": "LT5"
       }
     }
   ],
@@ -729,10 +726,10 @@
       "autoCount": 5,
       "players": [
         "p5",
-        "caj56i6r",
         "64f5jgb1",
         "p6",
         "x9p44kld",
+        "caj56i6r",
         "p7",
         "p8"
       ]
