@@ -340,25 +340,14 @@ input[type="range"]{accent-color:var(--accent);width:100%}
 
 <script>
 'use strict';
-const EDIT_FLAG='htl_owner_unlocked';
 /* Свой секретный ключ — поменяй на любую свою фразу/набор символов.
-   Ссылка для входа в редактор: index.html?key=ТВОЙ_КЛЮЧ
-   Выйти из режима редактора на этом устройстве: index.html#logout */
+   Ссылка для входа в редактор (отдельная, только для тебя): index.html?key=ТВОЙ_КЛЮЧ
+   Обычная ссылка/закладка без ?key всегда открывает сайт как у всех остальных —
+   никакой "запоминающейся" метки в браузере больше нет. */
+const EDIT_FLAG='htl_owner_unlocked'; // старое имя метки — чистим её ниже, если осталась с прошлой версии
+try{localStorage.removeItem(EDIT_FLAG);}catch(e){}
 const EDIT_SECRET='Artyom-HTL-9f3k27';
-(function(){
-  const qp=new URLSearchParams(location.search);
-  if(qp.has('key')){
-    if(qp.get('key')===EDIT_SECRET)localStorage.setItem(EDIT_FLAG,'1');
-    qp.delete('key');
-    const rest=qp.toString();
-    history.replaceState(null,'',location.pathname+(rest?'?'+rest:'')+location.hash);
-  }
-  if(location.hash==='#logout'){
-    localStorage.removeItem(EDIT_FLAG);
-    history.replaceState(null,'',location.pathname+location.search);
-  }
-})();
-const EDIT_MODE=localStorage.getItem(EDIT_FLAG)==='1';
+const EDIT_MODE=new URLSearchParams(location.search).get('key')===EDIT_SECRET;
 document.body.dataset.mode=EDIT_MODE?'edit':'view';
 const KEY='htl_state_v4',DRAFT_KEY='htl_draft_v1',SOUND_KEY='htl_sound';
 const TIERS=['HT1','LT1','HT2','LT2','HT3','LT3','HT4','LT4','HT5','LT5'];
@@ -1551,15 +1540,7 @@ function applyHash(){
   UI.page=valid?raw:'top';
   renderTabs();renderContent();
 }
-addEventListener('hashchange',()=>{
-  if(location.hash==='#logout'){
-    localStorage.removeItem(EDIT_FLAG);
-    history.replaceState(null,'',location.pathname+location.search);
-    location.reload();
-    return;
-  }
-  applyHash();
-});
+addEventListener('hashchange',applyHash);
 
 function toggleDD(force){
   const d=$('#pagesDD'),open=force!==undefined?force:!d.classList.contains('open');
