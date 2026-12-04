@@ -628,7 +628,7 @@
         "sword": "LT2",
         "uhc": "LT5",
         "pot": "LT4",
-        "axe": "LT5"
+        "axe": "LT4"
       },
       "bio": "Дарья, 14 лет. Участник проекта с небольшим опытом в нескольких стилях PVP. Учится в разных китах таких как: Spear Mace, Sword, Axe, Cart."
     },
@@ -726,8 +726,8 @@
       "auto": false,
       "autoCount": 5,
       "players": [
-        "p5",
         "p7",
+        "p5",
         "64f5jgb1",
         "p6",
         "x9p44kld",
