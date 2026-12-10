@@ -47,91 +47,91 @@
     {
       "id": "t1",
       "name": "Combat Grandmaster",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#ffd700",
       "min": 400
     },
     {
       "id": "t2",
       "name": "Combat Master",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#ff9f43",
       "min": 250
     },
     {
       "id": "t3",
       "name": "Combat Ace",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#ff6b6b",
       "min": 150
     },
     {
       "id": "t4",
       "name": "Combat Specialist",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#b07cff",
       "min": 80
     },
     {
       "id": "t5",
       "name": "Combat Cadet",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#4aa3ff",
       "min": 30
     },
     {
       "id": "t6",
       "name": "Combat Novice",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#3ddc84",
       "min": 15
     },
     {
       "id": "t7",
       "name": "Rookie",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#8f97ab",
       "min": 0
     },
     {
       "id": "o7hvhlnm",
       "name": "Combat Warlord",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#38f2ff",
       "min": 450
     },
     {
       "id": "x6y02o5d",
       "name": "Combat Champion",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#6c72ff",
       "min": 500
     },
     {
       "id": "89imnlzo",
       "name": "Combat Mythic",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#ff55cc",
       "min": 580
     },
     {
       "id": "d52cjn26",
       "name": "Combat Immortal",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#ff2e55",
       "min": 670
     },
     {
       "id": "2au28wl5",
       "name": "Combat Sovereign",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#bf40ff",
       "min": 760
     },
     {
       "id": "fj4fjzi8",
       "name": "Combat Deity",
-      "emoji": "👑",
+      "emoji": "",
       "color": "#ebf8ff",
       "min": 850
     }
@@ -541,7 +541,6 @@
       "city": "Tyumen",
       "region": "EU",
       "tags": [
-        "Кит-менеджер",
         "Тестер: Vanilla",
         "Тестер: Cart"
       ],
@@ -567,7 +566,6 @@
       "city": "Tambov",
       "region": "EU",
       "tags": [
-        "Учредитель",
         "Тестер: POT",
         "Тестер: SWORD"
       ],
