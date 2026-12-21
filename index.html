@@ -861,6 +861,8 @@ function showSplash(){
   startSplashFX(()=>!splashDone);
   loadSkinview().catch(()=>{});
   const reveal=()=>{
+    if(spPhase>=8)return;
+    spPhase=8;
     $('#spText').classList.add('show');
     setTimeout(()=>{
       $('#spText').classList.add('shifted');
