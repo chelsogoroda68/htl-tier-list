@@ -1,0 +1,11 @@
+{
+  "name": "Зимняя HTL",
+  "preset": "winter",
+  "bg": "#0a1018",
+  "panel": "#121d29",
+  "accent": "#65e6d0",
+  "muted": "#91a6b8",
+  "gold": "#e5bd72",
+  "glow": 1,
+  "snow": false
+}
