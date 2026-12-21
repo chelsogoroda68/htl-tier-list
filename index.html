@@ -311,6 +311,47 @@ main{max-width:1320px}#content{padding-top:30px}
 @media(min-width:901px){.sp-text{left:50%;top:34%}.sp-text.shifted{left:8%;top:35%}.sp-enter.shifted{left:8%;top:57%}}
 @media(max-width:900px){.sp-text{top:14%;width:90vw;font-size:clamp(23px,6vw,34px)}.sp-text.shifted{left:5%;top:12%;width:90%;text-align:left;transform:translate(0,0)}.sp-enter{top:32%}.sp-enter.shifted{left:5%;top:27%}.sp-players{--h:min(48vh,62vw);left:50%;right:auto;transform:translateX(-50%);bottom:0}.page-head{padding:14px;border-radius:14px}}
 @media(prefers-reduced-motion:reduce){.sp-bar i{animation:none}.sp-fig .bob{animation:none}}
+
+/* ---------- VISUAL REFRESH V2 FIXES ---------- */
+.sp-copy{
+  position:absolute;left:50%;top:32%;width:min(560px,48vw);
+  display:flex;flex-direction:column;align-items:center;gap:22px;
+  opacity:0;transform:translate(-50%,16px);
+  transition:opacity .75s ease,transform .95s cubic-bezier(.22,.8,.24,1);
+  z-index:3;pointer-events:none;
+}
+.sp-copy.show{opacity:1;transform:translate(-50%,0)}
+.sp-copy.shifted{left:8%;top:35%;width:min(520px,42vw);align-items:flex-start;transform:translate(0,0)}
+.sp-text{position:static;width:100%;padding:0;opacity:1;transform:none;text-align:center;transition:none}
+.sp-copy.shifted .sp-text{text-align:left}
+.sp-enter{position:static;left:auto;top:auto;align-self:flex-start;margin:0;
+  opacity:0;transform:translateY(9px);pointer-events:none;
+  transition:opacity .65s ease .18s,transform .65s cubic-bezier(.22,.8,.24,1) .18s}
+.sp-enter.show{opacity:1;transform:translateY(0);pointer-events:auto}
+.sp-players{--h:min(82vh,40vw,790px)}
+.sp-fig{overflow:visible}
+.sp-fig canvas{width:100%;height:100%}
+.tab{margin:7px 1px;padding:9px 8px;font-size:12px;gap:6px}
+.tab.active{background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.pc-in{align-items:flex-end;min-height:156px}
+.pc-ava{width:92px;height:144px;flex:0 0 auto;object-fit:contain;object-position:center bottom;
+  image-rendering:auto;border:0;border-radius:8px;background:transparent}
+.pc-ava-fallback{width:86px;height:86px;object-fit:cover;border:2px solid color-mix(in srgb,var(--accent) 60%,transparent);background:var(--panel2)}
+@media(min-width:901px){
+  .sp-copy{left:50%;top:34%}
+  .sp-copy.shifted{left:8%;top:35%}
+}
+@media(max-width:900px){
+  .sp-copy{top:14%;width:90vw;gap:14px}
+  .sp-copy.shifted{left:5%;top:12%;width:90%;align-items:flex-start;transform:translate(0,0)}
+  .sp-text{font-size:clamp(23px,6vw,34px)}
+  .sp-enter{align-self:flex-start}
+  .sp-players{--h:min(50vh,62vw);left:50%;right:auto;transform:translateX(-50%);bottom:0}
+  .pc-in{align-items:center;min-height:140px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sp-copy,.sp-enter{transition:none}
+}
 </style>
 <style id="userCSS"></style>
 </head>
@@ -321,8 +362,10 @@ main{max-width:1320px}#content{padding-top:30px}
   <div class="sp-bar" id="spBar"><i></i></div>
   <div class="sp-loading-label" id="spLoading">ЗАГРУЖАЕМ HTL</div>
   <div class="sp-players" id="spPlayers"></div>
-  <div class="sp-text" id="spText">Присоединяйся к нам — ждём всех!</div>
-  <button class="sp-enter" id="spEnter">Войти на сайт</button>
+  <div class="sp-copy" id="spCopy">
+    <div class="sp-text" id="spText">Присоединяйся к нам — ждём всех!</div>
+    <button class="sp-enter" id="spEnter">Войти на сайт</button>
+  </div>
 </div>
 <div id="editBanner">✏️ Режим редактирования — изменения видны только тебе. Готово? Нажми «📥 Скачать data.json» в редакторе и замени файл в репозитории GitHub.</div>
 <header id="topbar"><div class="tb-in">
@@ -749,8 +792,8 @@ const SPLASH_PLAYERS=[
     head:[0.06,-0.3,-0.08],right:[-1.2,-0.2,-0.2],left:[0.25,0,0.2],rleg:[0.15,0,-0.04],lleg:[-0.2,0,0.04]},
   {id:'p2',skin:'JustBekon.png',render:'JustBekon_pose.png',slot:1,turn:-0.2,
     head:[0.04,0.18,0.14],right:[0.12,0,-0.2],left:[-0.15,0,2.5],rleg:[-0.08,0,-0.05],lleg:[0.08,0,0.05]},
-  {id:'p4',skin:'GavrilaQueen.png',render:'GavrilaQueen_pose.png',animate:true,slot:2,turn:-0.55,
-    head:[0.08,0.28,-0.08],right:[-0.72,0,-0.92],left:[-0.72,0,0.92],rleg:[-0.2,0,-0.04],lleg:[0.15,0,0.04]},
+  {id:'p4',skin:'GavrilaQueen.png',slot:2,turn:-0.55,
+    head:[0.08,0.28,-0.08],right:[0.12,0,-0.08],left:[0.12,0,0.08],rleg:[-0.06,0,-0.02],lleg:[0.06,0,0.02]},
 ];
 let splashDone=false,viewers=[],spTimers=[],spPhase=0,svPromise=null;
 
@@ -788,14 +831,14 @@ async function pickSkinURL(p,c){
 }
 function figSize(){
   const wide=innerWidth>900;
-  const h=Math.round(wide?Math.min(innerHeight*0.76,innerWidth*0.35,740):Math.min(innerHeight*0.46,innerWidth*0.58));
+  const h=Math.round(wide?Math.min(innerHeight*0.82,innerWidth*0.38,790):Math.min(innerHeight*0.50,innerWidth*0.62));
   return {w:Math.round(h*0.9),h};
 }
 function makeViewer(cv,url,c,i){
   const {w,h}=figSize();
   const v=new skinview3d.SkinViewer({canvas:cv,width:w,height:h});
   v.pixelRatio=Math.min(devicePixelRatio||1,2);
-  v.fov=28;v.zoom=1.22;
+  v.fov=34;v.zoom=0.92;
   v.globalLight.intensity=2.7;v.cameraLight.intensity=1;
   const rim=v.cameraLight.clone();
   rim.color.set(S.settings.accent);rim.intensity=6;rim.position.set(c.turn>0?-30:30,12,-18);
@@ -810,7 +853,7 @@ function makeViewer(cv,url,c,i){
     k.leftLeg.rotation.set(...c.lleg);
   });
   v.playerObject.rotation.y=c.turn;
-  v.playerObject.position.y=-3.5;
+  v.playerObject.position.y=-2.6;
   v.loadSkin(url);
   return v;
 }
@@ -863,10 +906,10 @@ function showSplash(){
   const reveal=()=>{
     if(spPhase>=8)return;
     spPhase=8;
-    $('#spText').classList.add('show');
+    $('#spCopy').classList.add('show');
     setTimeout(()=>{
-      $('#spText').classList.add('shifted');
-      $('#spEnter').classList.add('show','shifted');
+      $('#spCopy').classList.add('shifted');
+      $('#spEnter').classList.add('show');
       buildPlayers(false);
       spPhase=9;
     },2450);
@@ -1494,7 +1537,7 @@ function openPlayer(id){
     return `<div class="tg-cell" data-act="goto" data-id="${esc(m.id)}" data-sound="${esc(m.id)}">${iconHTML(m.icon,m.id)}<span>${esc(m.name)}</span>${tierBadge(t)}</div>`;
   }).join('');
   $('#pmBody').innerHTML=`<div class="pc-head" ${bg}><div class="pc-in">
-    <img class="pc-ava" src="${esc(skinSrc(p))}" alt="${esc(p.nick)}" onerror="this.onerror=null;this.src=window.DEFAULT_AVA">
+    <img class="pc-ava" src="https://mc-heads.net/body/${encodeURIComponent(p.nick)}" alt="${esc(p.nick)}" onerror="this.onerror=null;this.src='${esc(skinSrc(p))}';this.classList.add('pc-ava-fallback')">
     <div>
       <div class="pc-name">${esc(p.nick)} <span class="muted" style="font-size:15px">#${rank}</span></div>
       ${S.settings.showTags&&p.tags?.length?`<div class="pc-tags">${tagsHTML(p)}</div>`:''}
