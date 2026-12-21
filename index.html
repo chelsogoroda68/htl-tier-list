@@ -436,6 +436,7 @@ main{max-width:1360px}
 }
 
 </style>
+<style id="globalThemeCSS">body::before{opacity:var(--theme-glow,1)}body.htl-snow::after{content:'❄  ·  ❄    ·  ❄  ·   ❄';position:fixed;inset:0;pointer-events:none;z-index:1;color:rgba(210,235,255,.2);font-size:20px;letter-spacing:3vw;line-height:22vh;text-shadow:0 0 12px rgba(160,210,255,.22);animation:htlSnow 18s linear infinite}@keyframes htlSnow{from{transform:translateY(-18vh)}to{transform:translateY(100vh)}}@media(prefers-reduced-motion:reduce){body.htl-snow::after{animation:none}}</style>
 <style id="userCSS"></style>
 </head>
 <body data-mode="view" data-compact="true">
@@ -1134,6 +1135,7 @@ function save(){try{localStorage.setItem(EDIT_MODE?DRAFT_KEY:KEY,JSON.stringify(
 let DATA_HASH='';
 async function boot(){
   preloadAllSounds();
+  await loadGlobalSiteTheme();
   let loaded=false;
   if(EDIT_MODE){try{const d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(d){S=normalize(d);loaded=true;toast('✏️ Продолжаем твой черновик');}}catch(e){}}
   if(!loaded){try{const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const txt=await r.text();DATA_HASH=txt.length+':'+txt.slice(0,300);S=normalize(JSON.parse(txt));loaded=true;}catch(e){}}
@@ -1168,6 +1170,7 @@ function applyTheme(){
   r.setProperty('--radius',(+st.radius||0)+'px');
   r.setProperty('--font',`'${st.font}',system-ui,sans-serif`);
   r.setProperty('--font-head',`'${st.headFont}',var(--font)`);
+  applyGlobalSiteTheme();
   document.body.dataset.compact=!!st.compact;
   $('#userCSS').textContent=st.customCSS||'';
   setTierVar();
@@ -1427,10 +1430,12 @@ function renderCustomPage(p){
 /* ================= РЕДАКТОР ================= */
 function renderEditor(){
   if(!EDIT_MODE)return '<div class="empty">Режим редактирования выключен.</div>';
-  const tabs=[['theme','🎨 Тема и вид'],['modes','⚔️ Режимы и сетки'],['pages','📄 Страницы'],['players','👥 Игроки'],['points','🧮 Очки и звания'],['data','💾 Импорт / экспорт']];
+  const tabs=[['theme','🎨 Тема и вид'],['global','🌐 Тема сайта'],['banner','🖼️ Баннер-студия'],['modes','⚔️ Режимы и сетки'],['pages','📄 Страницы'],['players','👥 Игроки'],['points','🧮 Очки и звания'],['data','💾 Импорт / экспорт']];
   const bar=`<div class="ed-tabs">${tabs.map(([k,l])=>`<button class="ed-tab ${UI.edTab===k?'active':''}" data-act="edTab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(UI.edTab==='theme')body=edTheme();
+  if(UI.edTab==='global')body=edGlobalTheme();
+  if(UI.edTab==='banner')body=edBannerStudio();
   if(UI.edTab==='modes')body=edModes();
   if(UI.edTab==='pages')body=edPages();
   if(UI.edTab==='players')body=edPlayers();
@@ -1439,6 +1444,46 @@ function renderEditor(){
   return bar+body;
 }
 
+const GLOBAL_THEME_DEFAULT={name:'Зимняя HTL',preset:'winter',bg:'#0a1018',panel:'#121d29',accent:'#65e6d0',muted:'#91a6b8',gold:'#e5bd72',glow:1,snow:false};
+let GLOBAL_THEME={...GLOBAL_THEME_DEFAULT};
+function applyGlobalSiteTheme(){
+  const t=GLOBAL_THEME||GLOBAL_THEME_DEFAULT,r=document.documentElement.style;
+  r.setProperty('--bg',t.bg||GLOBAL_THEME_DEFAULT.bg);
+  r.setProperty('--panel',t.panel||GLOBAL_THEME_DEFAULT.panel);
+  r.setProperty('--accent',t.accent||GLOBAL_THEME_DEFAULT.accent);
+  r.setProperty('--muted',t.muted||GLOBAL_THEME_DEFAULT.muted);
+  r.setProperty('--gold',t.gold||GLOBAL_THEME_DEFAULT.gold);
+  document.body.classList.toggle('htl-snow',!!t.snow);
+  document.documentElement.style.setProperty('--theme-glow',String(Math.max(0,Math.min(1,+t.glow||0))));
+}
+async function loadGlobalSiteTheme(){
+  try{const r=await fetch('theme.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const t=await r.json();GLOBAL_THEME={...GLOBAL_THEME_DEFAULT,...t};applyGlobalSiteTheme();}}catch(e){}
+}
+function edGlobalTheme(){
+ const t=GLOBAL_THEME||GLOBAL_THEME_DEFAULT;
+ return `<div class="ed-card"><h3>🌐 Глобальная тема HTL</h3>
+ <p class="ed-hint">Эти цвета будут одинаковыми у всех посетителей после публикации файла <b>theme.json</b> в GitHub. Выбери пресет или настрой палитру вручную. Изменения пока действуют в твоём предпросмотре.</p>
+ <div class="ed-tabs">
+ <button class="ed-tab ${t.preset==='winter'?'active':''}" data-act="globalPreset" data-id="winter">❄️ Зимняя HTL</button>
+ <button class="ed-tab ${t.preset==='classic'?'active':''}" data-act="globalPreset" data-id="classic">🟠 Классическая</button>
+ <button class="ed-tab ${t.preset==='midnight'?'active':''}" data-act="globalPreset" data-id="midnight">🌌 Полночь</button>
+ </div>
+ <div class="f-grid">
+ ${[['bg','Фон'],['panel','Карточки'],['accent','Акцент'],['muted','Вторичный текст'],['gold','Золото']].map(([k,l])=>`<div class="field"><label>${l}</label><div class="file-row"><input type="color" data-global="${k}" value="${t[k]||GLOBAL_THEME_DEFAULT[k]}"><input class="inp" style="flex:1" data-global="${k}" value="${t[k]||GLOBAL_THEME_DEFAULT[k]}"></div></div>`).join('')}
+ <div class="field"><label>Интенсивность свечения</label><input type="range" min="0" max="1" step=".05" data-global="glow" value="${t.glow??1}"></div>
+ </div>
+ <div class="switches"><label class="sw-row"><input type="checkbox" class="sw" data-global="snow" ${t.snow?'checked':''}>Снег на фоне (лёгкий эффект)</label></div>
+ <div class="modal-actions"><button class="btn btn-accent" data-act="exportGlobalTheme">📥 Скачать theme.json</button><button class="btn" data-act="copyGlobalTheme">📋 Копировать JSON</button><button class="btn" data-act="resetGlobalTheme">↺ Сбросить</button></div>
+ <p class="ed-hint" style="margin-top:12px">Чтобы изменения увидели все: скачай <b>theme.json</b> и добавь/замени его в корне репозитория. Автоматическая запись в GitHub из браузера не включена — так мы не храним GitHub-токен на публичной странице.</p>
+ </div>`;
+}
+function edBannerStudio(){
+ return `<div class="ed-card"><h3>🖼️ HTL · Баннер-студия</h3>
+ <p class="ed-hint">Полноценная студия из присланного HTML: пресеты, фоны, эффекты, текст, игроки и экспорт PNG. Она открывается внутри редактора; доступ к этой вкладке есть только в режиме владельца.</p>
+ <div style="border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#090d14">
+ <iframe src="htl-banner.html" title="HTL Banner Studio" style="display:block;width:100%;height:min(1100px,82vh);min-height:760px;border:0;background:#090d14" loading="lazy"></iframe>
+ </div></div>`;
+}
 function edTheme(){
   const st=S.settings;
   return `<div class="ed-card">
@@ -1794,6 +1839,13 @@ document.addEventListener('click',e=>{
   else if(a==='pfBgPick'){playClick(1,0.05);$('#pfBgFile').click();}
   else if(a==='pfBgClear'){playClick(0.9,0.05);PF.bg='';$('#pfBgPrev').src=DEFAULT_AVA;}
   else if(a==='pfSave'){savePlayerForm();}
+  else if(a==='globalPreset'){
+    const presets={winter:{name:'Зимняя HTL',preset:'winter',bg:'#0a1018',panel:'#121d29',accent:'#65e6d0',muted:'#91a6b8',gold:'#e5bd72',glow:1,snow:false},classic:{name:'Классическая HTL',preset:'classic',bg:'#0a0c11',panel:'#12151d',accent:'#f59e0b',muted:'#8f97ab',gold:'#ffd700',glow:.75,snow:false},midnight:{name:'Полночь',preset:'midnight',bg:'#080b16',panel:'#11172a',accent:'#9a8cff',muted:'#9aa3c4',gold:'#d8c5ff',glow:.9,snow:false}};
+    GLOBAL_THEME={...presets[id]};applyGlobalSiteTheme();renderContent();
+  }
+  else if(a==='exportGlobalTheme'){const blob=new Blob([JSON.stringify(GLOBAL_THEME,null,2)],{type:'application/json'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download='theme.json';a.click();URL.revokeObjectURL(u);toast('Скачан theme.json — опубликуй его в GitHub');}
+  else if(a==='copyGlobalTheme'){navigator.clipboard?.writeText(JSON.stringify(GLOBAL_THEME,null,2)).then(()=>toast('JSON темы скопирован'));}
+  else if(a==='resetGlobalTheme'){GLOBAL_THEME={...GLOBAL_THEME_DEFAULT};applyGlobalSiteTheme();renderContent();}
   else if(a==='resetTheme'){
     playClick(0.95,0.05);
     showConfirm('Вернуть стандартные цвета, шрифты и переключатели?',()=>{
@@ -1862,6 +1914,7 @@ document.addEventListener('click',e=>{
 
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.global){const k=t.dataset.global;GLOBAL_THEME[k]=t.type==='checkbox'?t.checked:t.value;applyGlobalSiteTheme();return;}
   if(t.id==='pfSkinFile')readFile(t.files[0],u=>{PF.skin=u;$('#pfSkinPrev').src=u;});
   if(t.id==='pfBgFile')readFile(t.files[0],u=>{PF.bg=u;$('#pfBgPrev').src=u;});
   if(t.id==='importFile'&&t.files[0]){
@@ -1873,6 +1926,7 @@ document.addEventListener('change',e=>{
 
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.dataset.global){const k=t.dataset.global;GLOBAL_THEME[k]=t.type==='checkbox'?t.checked:(t.type==='range'?+t.value:t.value);if(k!=='snow')GLOBAL_THEME.preset='custom';applyGlobalSiteTheme();document.querySelectorAll('[data-global="'+k+'"]').forEach(o=>{if(o!==t&&o.type!=='checkbox')o.value=GLOBAL_THEME[k];});return;}
   if(t.dataset.s){
     const k=t.dataset.s;
     S.settings[k]=t.type==='checkbox'?t.checked:(t.type==='range'?+t.value:t.value);
