@@ -1865,7 +1865,7 @@ document.addEventListener('click',e=>{
   else if(a==='splashUpload'){playClick(1,0.05);document.querySelector('[data-splash-file="'+id+'"]')?.click();}
   else if(a==='splashAdd'){const sel=$('#splashAddSelect');if(sel?.value){const ids=S.settings.splashPlayerIds||['p1','p2','p4'];if(ids.length>=3)return toast('На заставке можно разместить максимум 3 персонажа');S.settings.splashPlayerIds=[...ids,sel.value];save();renderContent();}}
   else if(a==='splashRemove'){S.settings.splashPlayerIds=(S.settings.splashPlayerIds||['p1','p2','p4']).filter(x=>x!==id);save();renderContent();}
-  else if(a==='splashUp'||a==='splashDown'){const a=S.settings.splashPlayerIds||['p1','p2','p4'],i=a.indexOf(id),j=i+(a==='splashUp'?-1:1);if(i>=0&&j>=0&&j<a.length){[a[i],a[j]]=[a[j],a[i]];S.settings.splashPlayerIds=a;save();renderContent();}}
+  else if(a==='splashUp'||a==='splashDown'){const a=S.settings.splashPlayerIds||['p1','p2','p4'],i=a.indexOf(id),j=i+(action==='splashUp'?-1:1);if(i>=0&&j>=0&&j<a.length){[a[i],a[j]]=[a[j],a[i]];S.settings.splashPlayerIds=a;save();renderContent();}}
   else if(a==='pfSkinPick'){playClick(1,0.05);$('#pfSkinFile').click();}
   else if(a==='pfSkinClear'){playClick(0.9,0.05);PF.skin='';$('#pfSkinPrev').src=DEFAULT_AVA;}
   else if(a==='pfBgPick'){playClick(1,0.05);$('#pfBgFile').click();}
