@@ -736,28 +736,5 @@
       ]
     }
   ],
-  "_seeded": true,
-  "splashPlayers": [
-    {
-      "id": "p1",
-      "skin": "meshnn.png",
-      "skinData": "",
-      "slot": 0,
-      "enabled": true
-    },
-    {
-      "id": "p2",
-      "skin": "JustBekon.png",
-      "skinData": "",
-      "slot": 1,
-      "enabled": true
-    },
-    {
-      "id": "p4",
-      "skin": "GavrilaQueen.webp",
-      "skinData": "",
-      "slot": 2,
-      "enabled": true
-    }
-  ]
+  "_seeded": true
 }

@@ -840,7 +840,7 @@ async function buildFigure(fig,bob,p,c,i){
 }
 async function buildPlayers(instant){
   const wrap=$('#spPlayers');if(wrap._built)return;wrap._built=true;
-  const list=(S.splashPlayers||[]).filter(c=>c.enabled!==false).map(c=>{const p=byId(c.id),pose=SPLASH_PLAYERS.find(x=>x.id===c.id)||{};return p?{p,c:{...pose,...c}}:null;}).filter(Boolean);
+  const list=(S.splashPlayers||[]).filter(c=>c.enabled!==false).map((c,i)=>{const p=byId(c.id),pose=SPLASH_PLAYERS.find(x=>x.id===c.id)||{},base={slot:i,turn:0,head:[0,0,0],right:[0,0,0],left:[0,0,0],rleg:[0,0,0],lleg:[0,0,0]};return p?{p,c:{...base,...pose,...c,slot:i}}:null;}).filter(Boolean);
   const made=list.map(({p,c},i)=>{
     const fig=document.createElement('div');fig.className='sp-fig s'+c.slot;
     fig.style.order=c.slot;
