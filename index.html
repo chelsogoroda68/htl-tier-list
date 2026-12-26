@@ -780,6 +780,7 @@ function loadSkinview(){
 function skinExists(url){return new Promise(res=>{const i=new Image();i.onload=()=>res(url);i.onerror=()=>res(null);i.src=url;});}
 async function pickSkinURL(p,c){
   const cand=[];
+  if(c.skinData)cand.push(c.skinData);
   if(c.skin)cand.push(c.skin);
   if(p.skin)cand.push(p.skin);
   cand.push('https://mc-heads.net/skin/'+encodeURIComponent(p.nick));
@@ -839,7 +840,7 @@ async function buildFigure(fig,bob,p,c,i){
 }
 async function buildPlayers(instant){
   const wrap=$('#spPlayers');if(wrap._built)return;wrap._built=true;
-  const list=SPLASH_PLAYERS.map(c=>{const p=byId(c.id);return p?{p,c}:null;}).filter(Boolean);
+  const list=(S.splashPlayers||[]).filter(c=>c.enabled!==false).map(c=>{const p=byId(c.id),pose=SPLASH_PLAYERS.find(x=>x.id===c.id)||{};return p?{p,c:{...pose,...c}}:null;}).filter(Boolean);
   const made=list.map(({p,c},i)=>{
     const fig=document.createElement('div');fig.className='sp-fig s'+c.slot;
     fig.style.order=c.slot;
@@ -924,6 +925,7 @@ const DEFAULTS={
   modes:[{id:'vanilla',name:'Vanilla',icon:OFFICIAL.vanilla},{id:'sword',name:'Sword',icon:OFFICIAL.sword},{id:'uhc',name:'UHC',icon:OFFICIAL.uhc},{id:'pot',name:'Pot',icon:OFFICIAL.pot},{id:'smp',name:'SMP',icon:OFFICIAL.smp},{id:'axe',name:'Axe',icon:OFFICIAL.axe},{id:'mace',name:'Mace',icon:OFFICIAL.mace},{id:'cart',name:'Cart',icon:ICON_FB.cart},{id:'spear',name:'Spear Mace',icon:OFFICIAL.spear}],
   nav:[{kind:'top'},{kind:'overall'},{kind:'mode',ref:'vanilla'},{kind:'mode',ref:'sword'},{kind:'mode',ref:'uhc'},{kind:'mode',ref:'pot'},{kind:'mode',ref:'smp'},{kind:'mode',ref:'axe'},{kind:'mode',ref:'mace'},{kind:'mode',ref:'cart'},{kind:'mode',ref:'spear'}],
   pages:[],
+  splashPlayers:[{id:'p1',skin:'meshnn.png',slot:0,enabled:true},{id:'p2',skin:'JustBekon.png',slot:1,enabled:true},{id:'p4',skin:'GavrilaQueen.webp',slot:2,enabled:true}],
   players:[
     {id:'p1',nick:'meshnn',country:'RU',city:'Saint Petersburg',region:'EU',tags:['Тестер: Sword','Тестер: UHC','Тестер: Axe'],bio:'',skin:'',bg:'',tiers:{vanilla:'LT5',sword:'HT1',uhc:'HT1',pot:'HT1',smp:'LT4',axe:'HT1',mace:'LT5',cart:'HT3',spear:'LT5'}},
     {id:'p2',nick:'JustBekon',country:'UA',city:'Kharkiv',region:'EU',tags:['Тестер: Pot','Тестер: Mace','Тестер: Spear Mace'],bio:'',skin:'',bg:'',tiers:{vanilla:'HT4',sword:'LT2',uhc:'LT4',pot:'LT3',smp:'HT3',axe:'LT2',mace:'LT2',cart:'HT3',spear:'LT1'}},
@@ -989,6 +991,7 @@ function normalize(o){
   d.settings.tierColors=Object.assign(clone(DEFAULTS.settings.tierColors),(o.settings||{}).tierColors||{});
   d.points=Object.assign(clone(DEFAULTS.points),o.points||{});
   ['titles','modes','nav','pages','players'].forEach(k=>{if(Array.isArray(o[k]))d[k]=o[k];});
+  if(Array.isArray(o.splashPlayers))d.splashPlayers=o.splashPlayers;
   if(Array.isArray(o.grids))d.grids=o.grids.map(g=>({id:g.id||uid(),name:g.name||'Сетка',icon:g.icon||'🏆',auto:!!g.auto,autoCount:Math.max(1,+g.autoCount||3),players:Array.isArray(g.players)?g.players:[]}));
   d.modes.forEach(m=>{m.icon=upgradeIcon(m);});
   d.pages=d.pages.map(normalizePage);
@@ -1301,13 +1304,14 @@ function renderCustomPage(p){
 /* ================= РЕДАКТОР ================= */
 function renderEditor(){
   if(!EDIT_MODE)return '<div class="empty">Режим редактирования выключен.</div>';
-  const tabs=[['theme','🎨 Тема и вид'],['modes','⚔️ Режимы и сетки'],['pages','📄 Страницы'],['players','👥 Игроки'],['points','🧮 Очки и звания'],['data','💾 Импорт / экспорт']];
+  const tabs=[['theme','🎨 Тема и вид'],['modes','⚔️ Режимы и сетки'],['pages','📄 Страницы'],['players','👥 Игроки'],['splash','🎭 Персонажи заставки'],['points','🧮 Очки и звания'],['data','💾 Импорт / экспорт']];
   const bar=`<div class="ed-tabs">${tabs.map(([k,l])=>`<button class="ed-tab ${UI.edTab===k?'active':''}" data-act="edTab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(UI.edTab==='theme')body=edTheme();
   if(UI.edTab==='modes')body=edModes();
   if(UI.edTab==='pages')body=edPages();
   if(UI.edTab==='players')body=edPlayers();
+  if(UI.edTab==='splash')body=edSplash();
   if(UI.edTab==='points')body=edPoints();
   if(UI.edTab==='data')body=edData();
   return bar+body;
@@ -1447,6 +1451,43 @@ function edPlayers(){
       <h3 style="margin:0">👥 Игроки (${S.players.length})</h3>
       <button class="btn btn-accent btn-sm" data-act="openPlayerForm">+ Добавить игрока</button>
     </div>${rows||'<div class="empty">Игроков пока нет</div>'}
+  </div>`;
+}
+
+function edSplash(){
+  if(!Array.isArray(S.splashPlayers))S.splashPlayers=clone(DEFAULTS.splashPlayers);
+  const rows=S.splashPlayers.map((c,i)=>{
+    const p=byId(c.id);
+    const opts=S.players.map(x=>`<option value="${esc(x.id)}" ${x.id===c.id?'selected':''}>${esc(x.nick)}</option>`).join('');
+    const skinLabel=c.skinData?'Свой скин загружен':(c.skin||'Автоматически по нику');
+    return `<div class="ed-row" style="align-items:center">
+      <img class="prev-img" style="width:44px;height:44px" src="${c.skinData|| (p?skinSrc(p):DEFAULT_AVA)}" alt="">
+      <div class="grow" style="min-width:180px">
+        <select class="inp" data-splash-player="${i}">${opts}</select>
+        <div class="muted" style="font-size:11px;margin-top:4px">${esc(skinLabel)}</div>
+      </div>
+      <label class="sw-row"><input class="sw" type="checkbox" data-splash-enabled="${i}" ${c.enabled!==false?'checked':''}>Показывать</label>
+      <button class="btn btn-sm" data-act="splashSkinPick" data-id="${i}">📁 Скин</button>
+      <button class="icon-btn" data-act="splashSkinClear" data-id="${i}" title="Сбросить свой скин">↺</button>
+      <button class="icon-btn" data-act="splashUp" data-id="${i}" title="Выше" ${i===0?'disabled':''}>↑</button>
+      <button class="icon-btn" data-act="splashDown" data-id="${i}" title="Ниже" ${i===S.splashPlayers.length-1?'disabled':''}>↓</button>
+      <button class="icon-btn danger" data-act="splashRemove" data-id="${i}" title="Убрать">✕</button>
+    </div>`;
+  }).join('');
+  const available=S.players.filter(p=>!S.splashPlayers.some(c=>c.id===p.id));
+  return `<div class="ed-card">
+    <h3>🎭 Персонажи загрузочного экрана</h3>
+    <div class="ed-hint">Здесь можно менять состав персонажей и загружать Minecraft-скины прямо с компьютера. Скин должен быть текстурой PNG/WebP размером 64×64 (или старого формата 64×32), а не скриншотом. Свой скин хранится в экспортируемом data.json — отдельные файлы в GitHub вручную добавлять не потребуется. Ник берётся из профиля игрока.</div>
+    ${rows||'<div class="empty">На заставке пока нет персонажей.</div>'}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <select class="inp" id="splashAddSelect" style="max-width:280px">${available.map(p=>`<option value="${esc(p.id)}">${esc(p.nick)}</option>`).join('')}</select>
+      <button class="btn btn-accent" data-act="splashAdd" ${available.length?'':'disabled'}>+ Добавить игрока</button>
+    </div>
+    <input type="file" id="splashSkinFile" accept="image/png,image/webp" hidden>
+  </div>
+  <div class="ed-card">
+    <h3>ℹ️ Как сохранить изменения</h3>
+    <div class="ed-hint">После загрузки скина нажми «💾 Данные и публикация» → «Скачать data.json», затем замени data.json в репозитории. Изменения на заставке появятся после обновления опубликованного сайта.</div>
   </div>`;
 }
 
@@ -1663,6 +1704,17 @@ document.addEventListener('click',e=>{
   }
   else if(a==='pfAddTag'){playClick(1.1,0.05);const i=$('#pfTagInput'),t=i.value.trim();if(!t)return;PF.tags.push(t);i.value='';renderPFTags();}
   else if(a==='pfDelTag'){playClick(0.9,0.05);PF.tags.splice(+el.dataset.idx,1);renderPFTags();}
+  else if(a==='splashAdd'){
+    const pid=$('#splashAddSelect')?.value;
+    if(pid&&!S.splashPlayers.some(c=>c.id===pid)){S.splashPlayers.push({id:pid,skin:'',skinData:'',slot:S.splashPlayers.length,enabled:true});save();renderContent();}
+  }
+  else if(a==='splashRemove'){S.splashPlayers.splice(+id,1);save();renderContent();}
+  else if(a==='splashUp'||a==='splashDown'){
+    const i=+id,j=i+(a==='splashUp'?-1:1);
+    if(j>=0&&j<S.splashPlayers.length){const [x]=S.splashPlayers.splice(i,1);S.splashPlayers.splice(j,0,x);S.splashPlayers.forEach((c,n)=>c.slot=n);save();renderContent();}
+  }
+  else if(a==='splashSkinPick'){UI.splashTarget=+id;$('#splashSkinFile').click();}
+  else if(a==='splashSkinClear'){const c=S.splashPlayers[+id];if(c){c.skinData='';save();renderContent();}}
   else if(a==='pfSkinPick'){playClick(1,0.05);$('#pfSkinFile').click();}
   else if(a==='pfSkinClear'){playClick(0.9,0.05);PF.skin='';$('#pfSkinPrev').src=DEFAULT_AVA;}
   else if(a==='pfBgPick'){playClick(1,0.05);$('#pfBgFile').click();}
@@ -1736,6 +1788,22 @@ document.addEventListener('click',e=>{
 
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='splashSkinFile'&&t.files[0]){
+    const r=new FileReader();
+    r.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        if(!((img.width===64&&img.height===64)||(img.width===64&&img.height===32))){toast('Нужен Minecraft-скин 64×64 или 64×32',true);return;}
+        const c=document.createElement('canvas');c.width=img.width;c.height=img.height;
+        c.getContext('2d').drawImage(img,0,0);
+        const entry=S.splashPlayers[UI.splashTarget];
+        if(entry){entry.skinData=c.toDataURL('image/png');entry.skin='';save();renderContent();toast('Скин загружен. Не забудь экспортировать data.json.');}
+      };
+      img.onerror=()=>toast('Не удалось прочитать изображение',true);
+      img.src=r.result;
+    };
+    r.readAsDataURL(t.files[0]);t.value='';
+  }
   if(t.id==='pfSkinFile')readFile(t.files[0],u=>{PF.skin=u;$('#pfSkinPrev').src=u;});
   if(t.id==='pfBgFile')readFile(t.files[0],u=>{PF.bg=u;$('#pfBgPrev').src=u;});
   if(t.id==='importFile'&&t.files[0]){
@@ -1747,6 +1815,12 @@ document.addEventListener('change',e=>{
 
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(t.dataset.splashPlayer!==undefined){
+    const c=S.splashPlayers[+t.dataset.splashPlayer];if(c){c.id=t.value;c.skin='';c.skinData='';save();renderContent();}return;
+  }
+  if(t.dataset.splashEnabled!==undefined){
+    const c=S.splashPlayers[+t.dataset.splashEnabled];if(c){c.enabled=t.checked;save();}return;
+  }
   if(t.dataset.s){
     const k=t.dataset.s;
     S.settings[k]=t.type==='checkbox'?t.checked:(t.type==='range'?+t.value:t.value);
