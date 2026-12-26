@@ -967,7 +967,7 @@ async function buildFigure(fig,bob,p,c,i){
 async function buildPlayers(instant){
   const wrap=$('#spPlayers');if(wrap._built)return;wrap._built=true;
   const ids=Array.isArray(S.settings.splashPlayerIds)?S.settings.splashPlayerIds:SPLASH_PLAYERS.map(c=>c.id);
-  const list=ids.map((id,slot)=>{const c=SPLASH_PLAYERS.find(x=>x.id===id);const p=byId(id);return p&&c?{p,c:{...c,slot}}:null;}).filter(Boolean);
+  const list=ids.slice(0,3).map((id,slot)=>{const base=SPLASH_PLAYERS.find(x=>x.id===id)||{id,skin:'',render:'',turn:0,head:[0,0,0],right:[0,0,0],left:[0,0,0],rleg:[0,0,0],lleg:[0,0,0]};const p=byId(id);return p?{p,c:{...base,slot}}:null;}).filter(Boolean);
   const made=list.map(({p,c},i)=>{
     const fig=document.createElement('div');fig.className='sp-fig s'+c.slot;
     fig.style.order=c.slot;
@@ -1636,14 +1636,14 @@ function edSplashStudio(){
     <button class="icon-btn" data-act="splashDown" data-id="${esc(p.id)}" title="Ниже" ${i===players.length-1?'disabled':''}>↓</button>
     <button class="icon-btn danger" data-act="splashRemove" data-id="${esc(p.id)}" title="Убрать">✕</button>
   </div>`).join('');
-  const options=S.players.filter(p=>!ids.includes(p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.nick)}</option>`).join('');
+  const options=ids.length>=3?'':S.players.filter(p=>!ids.includes(p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.nick)}</option>`).join('');
   return `<div class="ed-card">
     <h3>🧍 Персонажи загрузочного экрана</h3>
     <p class="ed-hint">Выбери игроков, которые появляются на заставке, загрузи каждому PNG-скин и расставь их в нужном порядке. Скин сохраняется в карточке игрока и будет использоваться на заставке, в профиле и в рейтинге.</p>
     ${rows||'<div class="empty">Персонажи пока не выбраны</div>'}
     <div class="ed-row" style="margin-top:12px">
-      <select class="inp grow" id="splashAddSelect"><option value="">Выбери игрока для заставки…</option>${options}</select>
-      <button class="btn btn-accent" data-act="splashAdd">＋ Добавить</button>
+      <select class="inp grow" id="splashAddSelect" ${ids.length>=3?'disabled':''}><option value="">${ids.length>=3?'Достигнут лимит — максимум 3 персонажа':'Выбери игрока для заставки…'}</option>${options}</select>
+      <button class="btn btn-accent" data-act="splashAdd" ${ids.length>=3?'disabled':''}>＋ Добавить</button>
     </div>
     <div class="note" style="margin-top:14px">Важно: после изменений скачай обновлённый <b>data.json</b> во вкладке «Импорт / экспорт» и замени им файл в GitHub. Браузер не записывает файлы напрямую в репозиторий.</div>
   </div>`;
@@ -1863,7 +1863,7 @@ document.addEventListener('click',e=>{
   else if(a==='pfAddTag'){playClick(1.1,0.05);const i=$('#pfTagInput'),t=i.value.trim();if(!t)return;PF.tags.push(t);i.value='';renderPFTags();}
   else if(a==='pfDelTag'){playClick(0.9,0.05);PF.tags.splice(+el.dataset.idx,1);renderPFTags();}
   else if(a==='splashUpload'){playClick(1,0.05);document.querySelector('[data-splash-file="'+id+'"]')?.click();}
-  else if(a==='splashAdd'){const sel=$('#splashAddSelect');if(sel?.value){S.settings.splashPlayerIds=[...(S.settings.splashPlayerIds||['p1','p2','p4']),sel.value];save();renderContent();}}
+  else if(a==='splashAdd'){const sel=$('#splashAddSelect');if(sel?.value){const ids=S.settings.splashPlayerIds||['p1','p2','p4'];if(ids.length>=3)return toast('На заставке можно разместить максимум 3 персонажа');S.settings.splashPlayerIds=[...ids,sel.value];save();renderContent();}}
   else if(a==='splashRemove'){S.settings.splashPlayerIds=(S.settings.splashPlayerIds||['p1','p2','p4']).filter(x=>x!==id);save();renderContent();}
   else if(a==='splashUp'||a==='splashDown'){const a=S.settings.splashPlayerIds||['p1','p2','p4'],i=a.indexOf(id),j=i+(a==='splashUp'?-1:1);if(i>=0&&j>=0&&j<a.length){[a[i],a[j]]=[a[j],a[i]];S.settings.splashPlayerIds=a;save();renderContent();}}
   else if(a==='pfSkinPick'){playClick(1,0.05);$('#pfSkinFile').click();}
