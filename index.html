@@ -907,8 +907,8 @@ function loadSkinview(){
 function skinExists(url){return new Promise(res=>{const i=new Image();i.onload=()=>res(url);i.onerror=()=>res(null);i.src=url;});}
 async function pickSkinURL(p,c){
   const cand=[];
-  if(c.skin)cand.push(c.skin);
   if(p.skin)cand.push(p.skin);
+  if(c.skin)cand.push(c.skin);
   cand.push('https://mc-heads.net/skin/'+encodeURIComponent(p.nick));
   for(const u of cand){const ok=await skinExists(u);if(ok)return ok;}
   return null;
@@ -966,7 +966,8 @@ async function buildFigure(fig,bob,p,c,i){
 }
 async function buildPlayers(instant){
   const wrap=$('#spPlayers');if(wrap._built)return;wrap._built=true;
-  const list=SPLASH_PLAYERS.map(c=>{const p=byId(c.id);return p?{p,c}:null;}).filter(Boolean);
+  const ids=Array.isArray(S.settings.splashPlayerIds)?S.settings.splashPlayerIds:SPLASH_PLAYERS.map(c=>c.id);
+  const list=ids.slice(0,3).map((id,slot)=>{const base=SPLASH_PLAYERS.find(x=>x.id===id)||{id,skin:'',render:'',turn:0,head:[0,0,0],right:[0,0,0],left:[0,0,0],rleg:[0,0,0],lleg:[0,0,0]};const p=byId(id);return p?{p,c:{...base,slot}}:null;}).filter(Boolean);
   const made=list.map(({p,c},i)=>{
     const fig=document.createElement('div');fig.className='sp-fig s'+c.slot;
     fig.style.order=c.slot;
@@ -1045,7 +1046,7 @@ function startSplashFX(alive){
 
 /* ================= ДАННЫЕ ================= */
 const DEFAULTS={
-  settings:{siteName:'HTL',logoEmoji:'🧡',subtitle:'HTL-рейтинг «наших» игроков',footer:'Официальный tier list сайт наших игроков.',overallNote:'ℹ️ Overall — суммарный рейтинг по очкам за тиры во всех режимах. Режимы без оценки (Unranked) не учитываются.',accent:'#f59e0b',bg:'#0a0c11',panel:'#12151d',font:'Inter',headFont:'Unbounded',radius:14,compact:true,showPoints:true,showTags:true,showRegions:true,showTitles:true,pagesInNav:'dropdown',customCSS:'',tierColors:{HT1:'#ff4655',LT1:'#ff8a5c',HT2:'#ffb020',LT2:'#ffd166',HT3:'#3ddc84',LT3:'#7ce7a2',HT4:'#4aa3ff',LT4:'#7cc0ff',HT5:'#b07cff',LT5:'#c9a9ff'}},
+  settings:{siteName:'HTL',logoEmoji:'🧡',subtitle:'HTL-рейтинг «наших» игроков',footer:'Официальный tier list сайт наших игроков.',overallNote:'ℹ️ Overall — суммарный рейтинг по очкам за тиры во всех режимах. Режимы без оценки (Unranked) не учитываются.',accent:'#f59e0b',bg:'#0a0c11',panel:'#12151d',splashPlayerIds:['p1','p2','p4'],font:'Inter',headFont:'Unbounded',radius:14,compact:true,showPoints:true,showTags:true,showRegions:true,showTitles:true,pagesInNav:'dropdown',customCSS:'',tierColors:{HT1:'#ff4655',LT1:'#ff8a5c',HT2:'#ffb020',LT2:'#ffd166',HT3:'#3ddc84',LT3:'#7ce7a2',HT4:'#4aa3ff',LT4:'#7cc0ff',HT5:'#b07cff',LT5:'#c9a9ff'}},
   points:{HT1:100,LT1:80,HT2:60,LT2:45,HT3:35,LT3:25,HT4:18,LT4:12,HT5:8,LT5:4},
   titles:[{id:'t1',name:'Combat Grandmaster',emoji:'👑',color:'#ffd700',min:400},{id:'t2',name:'Combat Master',emoji:'👑',color:'#ff9f43',min:250},{id:'t3',name:'Combat Ace',emoji:'👑',color:'#ff6b6b',min:150},{id:'t4',name:'Combat Specialist',emoji:'👑',color:'#b07cff',min:80},{id:'t5',name:'Combat Cadet',emoji:'👑',color:'#4aa3ff',min:30},{id:'t6',name:'Combat Novice',emoji:'👑',color:'#3ddc84',min:15},{id:'t7',name:'Rookie',emoji:'👑',color:'#8f97ab',min:0}],
   modes:[{id:'vanilla',name:'Vanilla',icon:OFFICIAL.vanilla},{id:'sword',name:'Sword',icon:OFFICIAL.sword},{id:'uhc',name:'UHC',icon:OFFICIAL.uhc},{id:'pot',name:'Pot',icon:OFFICIAL.pot},{id:'smp',name:'SMP',icon:OFFICIAL.smp},{id:'axe',name:'Axe',icon:OFFICIAL.axe},{id:'mace',name:'Mace',icon:OFFICIAL.mace},{id:'cart',name:'Cart',icon:ICON_FB.cart},{id:'spear',name:'Spear Mace',icon:OFFICIAL.spear}],
@@ -1430,12 +1431,13 @@ function renderCustomPage(p){
 /* ================= РЕДАКТОР ================= */
 function renderEditor(){
   if(!EDIT_MODE)return '<div class="empty">Режим редактирования выключен.</div>';
-  const tabs=[['theme','🎨 Тема и вид'],['global','🌐 Тема сайта'],['banner','🖼️ Баннер-студия'],['modes','⚔️ Режимы и сетки'],['pages','📄 Страницы'],['players','👥 Игроки'],['points','🧮 Очки и звания'],['data','💾 Импорт / экспорт']];
+  const tabs=[['theme','🎨 Тема и вид'],['global','🌐 Тема сайта'],['banner','🖼️ Баннер-студия'],['splash','🧍 Заставка'],['modes','⚔️ Режимы и сетки'],['pages','📄 Страницы'],['players','👥 Игроки'],['points','🧮 Очки и звания'],['data','💾 Импорт / экспорт']];
   const bar=`<div class="ed-tabs">${tabs.map(([k,l])=>`<button class="ed-tab ${UI.edTab===k?'active':''}" data-act="edTab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body='';
   if(UI.edTab==='theme')body=edTheme();
   if(UI.edTab==='global')body=edGlobalTheme();
   if(UI.edTab==='banner')body=edBannerStudio();
+  if(UI.edTab==='splash')body=edSplashStudio();
   if(UI.edTab==='modes')body=edModes();
   if(UI.edTab==='pages')body=edPages();
   if(UI.edTab==='players')body=edPlayers();
@@ -1618,6 +1620,32 @@ function edPlayers(){
       <h3 style="margin:0">👥 Игроки (${S.players.length})</h3>
       <button class="btn btn-accent btn-sm" data-act="openPlayerForm">+ Добавить игрока</button>
     </div>${rows||'<div class="empty">Игроков пока нет</div>'}
+  </div>`;
+}
+
+function edSplashStudio(){
+  const ids=Array.isArray(S.settings.splashPlayerIds)?S.settings.splashPlayerIds:['p1','p2','p4'];
+  const players=ids.map(id=>byId(id)).filter(Boolean);
+  const rows=players.map((p,i)=>`<div class="ed-row" style="align-items:center;gap:12px">
+    <img src="${esc(p.skin||('https://mc-heads.net/avatar/'+encodeURIComponent(p.nick)+'/64'))}" style="width:54px;height:54px;object-fit:contain;image-rendering:pixelated;border-radius:10px;background:var(--panel2)" alt="">
+    <div class="grow"><b>${esc(p.nick)}</b><div class="ed-hint" style="margin:3px 0 0">${p.skin?'Скин загружен':'Используется скин по нику / стандартный файл'}</div>
+      <input type="file" accept="image/png,image/*" hidden data-splash-file="${esc(p.id)}">
+    </div>
+    <button class="btn btn-sm" data-act="splashUpload" data-id="${esc(p.id)}">🖼️ Скин</button>
+    <button class="icon-btn" data-act="splashUp" data-id="${esc(p.id)}" title="Выше" ${i===0?'disabled':''}>↑</button>
+    <button class="icon-btn" data-act="splashDown" data-id="${esc(p.id)}" title="Ниже" ${i===players.length-1?'disabled':''}>↓</button>
+    <button class="icon-btn danger" data-act="splashRemove" data-id="${esc(p.id)}" title="Убрать">✕</button>
+  </div>`).join('');
+  const options=ids.length>=3?'':S.players.filter(p=>!ids.includes(p.id)).map(p=>`<option value="${esc(p.id)}">${esc(p.nick)}</option>`).join('');
+  return `<div class="ed-card">
+    <h3>🧍 Персонажи загрузочного экрана</h3>
+    <p class="ed-hint">Выбери игроков, которые появляются на заставке, загрузи каждому PNG-скин и расставь их в нужном порядке. Скин сохраняется в карточке игрока и будет использоваться на заставке, в профиле и в рейтинге.</p>
+    ${rows||'<div class="empty">Персонажи пока не выбраны</div>'}
+    <div class="ed-row" style="margin-top:12px">
+      <select class="inp grow" id="splashAddSelect" ${ids.length>=3?'disabled':''}><option value="">${ids.length>=3?'Достигнут лимит — максимум 3 персонажа':'Выбери игрока для заставки…'}</option>${options}</select>
+      <button class="btn btn-accent" data-act="splashAdd" ${ids.length>=3?'disabled':''}>＋ Добавить</button>
+    </div>
+    <div class="note" style="margin-top:14px">Важно: после изменений скачай обновлённый <b>data.json</b> во вкладке «Импорт / экспорт» и замени им файл в GitHub. Браузер не записывает файлы напрямую в репозиторий.</div>
   </div>`;
 }
 
@@ -1834,6 +1862,10 @@ document.addEventListener('click',e=>{
   }
   else if(a==='pfAddTag'){playClick(1.1,0.05);const i=$('#pfTagInput'),t=i.value.trim();if(!t)return;PF.tags.push(t);i.value='';renderPFTags();}
   else if(a==='pfDelTag'){playClick(0.9,0.05);PF.tags.splice(+el.dataset.idx,1);renderPFTags();}
+  else if(a==='splashUpload'){playClick(1,0.05);document.querySelector('[data-splash-file="'+id+'"]')?.click();}
+  else if(a==='splashAdd'){const sel=$('#splashAddSelect');if(sel?.value){const ids=S.settings.splashPlayerIds||['p1','p2','p4'];if(ids.length>=3)return toast('На заставке можно разместить максимум 3 персонажа');S.settings.splashPlayerIds=[...ids,sel.value];save();renderContent();}}
+  else if(a==='splashRemove'){S.settings.splashPlayerIds=(S.settings.splashPlayerIds||['p1','p2','p4']).filter(x=>x!==id);save();renderContent();}
+  else if(a==='splashUp'||a==='splashDown'){const idsOrder=S.settings.splashPlayerIds||['p1','p2','p4'],i=idsOrder.indexOf(id),j=i+(a==='splashUp'?-1:1);if(i>=0&&j>=0&&j<idsOrder.length){[idsOrder[i],idsOrder[j]]=[idsOrder[j],idsOrder[i]];S.settings.splashPlayerIds=idsOrder;save();renderContent();}}
   else if(a==='pfSkinPick'){playClick(1,0.05);$('#pfSkinFile').click();}
   else if(a==='pfSkinClear'){playClick(0.9,0.05);PF.skin='';$('#pfSkinPrev').src=DEFAULT_AVA;}
   else if(a==='pfBgPick'){playClick(1,0.05);$('#pfBgFile').click();}
@@ -1916,6 +1948,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.global){const k=t.dataset.global;GLOBAL_THEME[k]=t.type==='checkbox'?t.checked:t.value;applyGlobalSiteTheme();return;}
   if(t.id==='pfSkinFile')readFile(t.files[0],u=>{PF.skin=u;$('#pfSkinPrev').src=u;});
+  if(t.dataset.splashFile){const p=byId(t.dataset.splashFile);if(p)readFile(t.files[0],u=>{p.skin=u;save();renderContent();toast('Скин '+p.nick+' обновлён. Не забудь скачать data.json для публикации.');});t.value='';}
   if(t.id==='pfBgFile')readFile(t.files[0],u=>{PF.bg=u;$('#pfBgPrev').src=u;});
   if(t.id==='importFile'&&t.files[0]){
     const r=new FileReader();
